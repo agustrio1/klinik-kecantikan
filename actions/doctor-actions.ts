@@ -152,10 +152,10 @@ export async function createDoctor(
 
     await db.insert(doctors).values({
       id: ulid(),
-      name: selectedUser.name, // Menggunakan nama dari user
+      name: selectedUser.name,
       specialization,
       phone,
-      email,
+      email: selectedUser.email,
     });
 
     revalidatePath('/dashboard/doctors');
@@ -207,11 +207,14 @@ export async function updateDoctor(
       };
     }
 
-    const { userId, specialization, phone, email } = validation.data;
+    const { userId, specialization, phone } = validation.data;
 
-    // Ambil nama dari user yang dipilih
+    // Ambil nama dan email dari user yang dipilih
     const [selectedUser] = await db
-      .select({ name: users.name })
+      .select({ 
+        name: users.name,
+        email: users.email 
+      })
       .from(users)
       .where(eq(users.id, userId))
       .limit(1);
@@ -228,7 +231,7 @@ export async function updateDoctor(
     const [existingEmail] = await db
       .select()
       .from(doctors)
-      .where(eq(doctors.email, email))
+      .where(eq(doctors.email, selectedUser.email))
       .limit(1);
 
     if (existingEmail && existingEmail.id !== doctorId) {
@@ -242,10 +245,10 @@ export async function updateDoctor(
     await db
       .update(doctors)
       .set({
-        name: selectedUser.name, // Update nama dari user
+        name: selectedUser.name,
         specialization,
         phone,
-        email,
+        email: selectedUser.email,
       })
       .where(eq(doctors.id, doctorId));
 
