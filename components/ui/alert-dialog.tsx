@@ -17,12 +17,22 @@ export const AlertDialog = ({
         className="fixed inset-0 bg-black/50" 
         onClick={() => onOpenChange(false)}
       />
-      <div className="relative bg-white rounded-lg shadow-lg max-w-md w-full mx-4 p-6">
-        {children}
-      </div>
+      {children}
     </div>
   );
 };
+
+export const AlertDialogContent = ({ 
+  children,
+  className = ''
+}: { 
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <div className={`relative bg-white rounded-lg shadow-lg p-6 z-50 ${className}`}>
+    {children}
+  </div>
+);
 
 export const AlertDialogHeader = ({ children }: { children: React.ReactNode }) => (
   <div className="mb-4">{children}</div>
@@ -36,8 +46,14 @@ export const AlertDialogDescription = ({ children }: { children: React.ReactNode
   <p className="text-sm text-gray-600 mt-2">{children}</p>
 );
 
-export const AlertDialogFooter = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex justify-end gap-2 mt-6">{children}</div>
+export const AlertDialogFooter = ({ 
+  children,
+  className = ''
+}: { 
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <div className={`flex justify-end gap-2 mt-6 ${className}`}>{children}</div>
 );
 
 export const AlertDialogAction = ({ 

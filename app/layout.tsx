@@ -1,4 +1,5 @@
 import './global.css';
+import { Toaster } from '@/components/ui/sonner';
 
 export default function RootLayout({
   children,
@@ -6,8 +7,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="id">
+      <body>
+        <Toaster>
+          {children}
+        </Toaster>
+      </body>
     </html>
   )
 }

@@ -1,5 +1,5 @@
 'use client';
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useCallback } from 'react';
 
 type Toast = {
   id: string;
@@ -8,23 +8,41 @@ type Toast = {
 };
 
 const ToastContext = createContext<{
-  addToast: (message: string, type: Toast['type']) => void;
-}>({ addToast: () => {} });
+  success: (message: string) => void;
+  error: (message: string) => void;
+  info: (message: string) => void;
+}>({ 
+  success: () => {}, 
+  error: () => {}, 
+  info: () => {} 
+});
 
 export const Toaster = ({ children }: { children: React.ReactNode }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const addToast = (message: string, type: Toast['type']) => {
-    const id = Math.random().toString(36);
+  const addToast = useCallback((message: string, type: Toast['type']) => {
+    const id = Math.random().toString(36).substring(2, 9);
     setToasts((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3000);
-  };
+  }, []);
 
-  const removeToast = (id: string) => {
+  const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  }, []);
+
+  const success = useCallback((message: string) => {
+    addToast(message, 'success');
+  }, [addToast]);
+
+  const error = useCallback((message: string) => {
+    addToast(message, 'error');
+  }, [addToast]);
+
+  const info = useCallback((message: string) => {
+    addToast(message, 'info');
+  }, [addToast]);
 
   const typeStyles = {
     success: 'bg-green-600',
@@ -33,13 +51,13 @@ export const Toaster = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <ToastContext.Provider value={{ addToast }}>
+    <ToastContext.Provider value={{ success, error, info }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 space-y-2">
+      <div className="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`${typeStyles[toast.type]} text-white px-6 py-3 rounded-lg shadow-lg animate-in slide-in-from-right`}
+            className={`${typeStyles[toast.type]} text-white px-6 py-3 rounded-lg shadow-lg animate-in slide-in-from-right pointer-events-auto cursor-pointer transition-opacity hover:opacity-90`}
             onClick={() => removeToast(toast.id)}
           >
             {toast.message}
@@ -52,11 +70,8 @@ export const Toaster = ({ children }: { children: React.ReactNode }) => {
 
 export const useToast = () => {
   const context = useContext(ToastContext);
-  return {
-    toast: {
-      success: (message: string) => context.addToast(message, 'success'),
-      error: (message: string) => context.addToast(message, 'error'),
-      info: (message: string) => context.addToast(message, 'info')
-    }
-  };
+  if (!context) {
+    throw new Error('useToast must be used within a Toaster');
+  }
+  return { toast: context };
 };
