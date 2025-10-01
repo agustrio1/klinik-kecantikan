@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 // enum
-export const userRoleEnum = pgEnum("user_role", ["admin", "staff", "doctor"]);
+export const userRoleEnum = pgEnum("user_role", ["admin", "staff", "doctor", "patient"]);
 export const appointmentStatusEnum = pgEnum("appointment_status", [
   "pending",
   "approved",
@@ -31,7 +31,7 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   email: varchar("email", { length: 100 }).notNull(),
   password: varchar("password", { length: 255 }).notNull(),
-  role: userRoleEnum("role").notNull().default("staff"),
+  role: userRoleEnum("role").notNull().default("patient"),
 });
 
 // Sessions
@@ -67,12 +67,19 @@ export const loginAttempts = pgTable(
 // Patients
 export const patients = pgTable("patients", {
   id: varchar("id", { length: 26 }).primaryKey(),
+  userId: varchar("user_id", { length: 26 })
+    .references(() => users.id), // NULL = manual input by staff
   fullName: text("full_name").notNull(),
   phone: varchar("phone", { length: 20 }).notNull(),
   email: varchar("email", { length: 100 }),
   address: text("address"),
   birthDate: timestamp("birth_date", { withTimezone: false }),
   gender: varchar("gender", { length: 10 }),
+  registeredBy: varchar("registered_by", { length: 26 })
+    .references(() => users.id), // ID admin/staff yang input (jika manual)
+  source: varchar("source", { length: 20 }) // "self", "staff", "walk-in"
+    .notNull()
+    .default("self"),
 });
 
 // Doctors

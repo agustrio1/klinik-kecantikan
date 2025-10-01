@@ -1,7 +1,7 @@
 CREATE TYPE "public"."appointment_status" AS ENUM('pending', 'approved', 'completed', 'cancelled');--> statement-breakpoint
 CREATE TYPE "public"."article_status" AS ENUM('draft', 'published');--> statement-breakpoint
 CREATE TYPE "public"."payment_status" AS ENUM('unpaid', 'paid', 'refunded');--> statement-breakpoint
-CREATE TYPE "public"."user_role" AS ENUM('admin', 'staff', 'doctor');--> statement-breakpoint
+CREATE TYPE "public"."user_role" AS ENUM('admin', 'staff', 'doctor', 'patient');--> statement-breakpoint
 CREATE TABLE "appointments" (
 	"id" varchar(26) PRIMARY KEY NOT NULL,
 	"patient_id" varchar(26) NOT NULL,
@@ -38,14 +38,25 @@ CREATE TABLE "doctors" (
 	"email" varchar(100)
 );
 --> statement-breakpoint
+CREATE TABLE "login_attempts" (
+	"id" text PRIMARY KEY NOT NULL,
+	"identifier" text NOT NULL,
+	"attempt_time" timestamp with time zone DEFAULT now() NOT NULL,
+	"success" boolean DEFAULT false NOT NULL,
+	"locked_until" timestamp with time zone
+);
+--> statement-breakpoint
 CREATE TABLE "patients" (
 	"id" varchar(26) PRIMARY KEY NOT NULL,
+	"user_id" varchar(26),
 	"full_name" text NOT NULL,
 	"phone" varchar(20) NOT NULL,
 	"email" varchar(100),
 	"address" text,
 	"birth_date" timestamp,
-	"gender" varchar(10)
+	"gender" varchar(10),
+	"registered_by" varchar(26),
+	"source" varchar(20) DEFAULT 'self' NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "payments" (
@@ -66,6 +77,15 @@ CREATE TABLE "services" (
 	"duration" integer
 );
 --> statement-breakpoint
+CREATE TABLE "sessions" (
+	"id" varchar(26) PRIMARY KEY NOT NULL,
+	"user_id" varchar(26) NOT NULL,
+	"ip_address" varchar(45),
+	"user_agent" text,
+	"created_at" timestamp DEFAULT now(),
+	"expires_at" timestamp NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "testimonials" (
 	"id" varchar(26) PRIMARY KEY NOT NULL,
 	"patient_id" varchar(26) NOT NULL,
@@ -79,7 +99,7 @@ CREATE TABLE "users" (
 	"name" text NOT NULL,
 	"email" varchar(100) NOT NULL,
 	"password" varchar(255) NOT NULL,
-	"role" "user_role" DEFAULT 'staff' NOT NULL
+	"role" "user_role" DEFAULT 'patient' NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "appointments" ADD CONSTRAINT "appointments_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -87,5 +107,11 @@ ALTER TABLE "appointments" ADD CONSTRAINT "appointments_doctor_id_doctors_id_fk"
 ALTER TABLE "appointments" ADD CONSTRAINT "appointments_service_id_services_id_fk" FOREIGN KEY ("service_id") REFERENCES "public"."services"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "articles" ADD CONSTRAINT "articles_author_id_users_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "articles" ADD CONSTRAINT "articles_category_id_categories_id_fk" FOREIGN KEY ("category_id") REFERENCES "public"."categories"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "patients" ADD CONSTRAINT "patients_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "patients" ADD CONSTRAINT "patients_registered_by_users_id_fk" FOREIGN KEY ("registered_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "payments" ADD CONSTRAINT "payments_appointment_id_appointments_id_fk" FOREIGN KEY ("appointment_id") REFERENCES "public"."appointments"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "testimonials" ADD CONSTRAINT "testimonials_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "testimonials" ADD CONSTRAINT "testimonials_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "login_attempts_identifier_idx" ON "login_attempts" USING btree ("identifier");--> statement-breakpoint
+CREATE INDEX "login_attempts_attempt_time_idx" ON "login_attempts" USING btree ("attempt_time");--> statement-breakpoint
+CREATE INDEX "login_attempts_locked_until_idx" ON "login_attempts" USING btree ("locked_until");

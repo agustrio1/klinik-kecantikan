@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,8 +36,15 @@ export default function LoginPage() {
   }, [state?.lockoutTime]);
 
   useEffect(() => {
-    if (state?.success) {
-      router.push('/dashboard');
+    if (state?.success && state?.user) {
+      const role = state.user.role;
+      
+      if (role === 'patient') {
+        router.push('/');
+      } else {
+        router.push('/dashboard');
+      }
+      
       router.refresh();
     }
   }, [state, router]);
@@ -154,6 +162,14 @@ export default function LoginPage() {
                 'Login'
               )}
             </Button>
+            <div className="mt-6 text-center">
+  <p className="text-sm text-gray-600">
+    Belum punya akun?{' '}
+    <Link href="/register" className="text-pink-600 hover:text-pink-700 font-medium">
+      Daftar di sini
+    </Link>
+  </p>
+</div>
           </form>
 
           {/* Info keamanan */}

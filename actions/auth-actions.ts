@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { db } from '@/db/drizzle';
 import { users, sessions, loginAttempts } from '@/db/schema';
-import { eq, and, gte, lt } from 'drizzle-orm';
+import { eq, and, gte, lt, sql } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { ulid } from 'ulid';
 import { headers } from 'next/headers';
@@ -313,6 +313,12 @@ export async function loginAction(
     return {
       success: true,
       message: 'Login berhasil',
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
     };
   } catch (error) {
     console.error('Login error:', error);
@@ -323,7 +329,15 @@ export async function loginAction(
   }
 }
 
-// Server Action untuk Register
+async function isFirstUser(): Promise<boolean> {
+  const userCount = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(users);
+  
+  return Number(userCount[0]?.count || 0) === 0;
+}
+
+//  registerAction
 export async function registerAction(
   prevState: ActionResponse | null,
   formData: FormData
@@ -395,6 +409,9 @@ export async function registerAction(
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    
+    const firstUser = await isFirstUser();
+    const userRole = firstUser ? 'admin' : 'patient';
 
     const userId = ulid();
     await db.insert(users).values({
@@ -402,7 +419,7 @@ export async function registerAction(
       name,
       email,
       password: hashedPassword,
-      role: 'staff',
+      role: userRole,
     });
 
     // Catat registrasi berhasil
@@ -425,7 +442,15 @@ export async function registerAction(
 
     return {
       success: true,
-      message: 'Registrasi berhasil',
+      message: firstUser 
+        ? 'Registrasi berhasil! Anda adalah admin pertama.' 
+        : 'Registrasi berhasil',
+      user: {
+        id: userId,
+        name,
+        email,
+        role: userRole,
+      },
     };
   } catch (error) {
     console.error('Register error:', error);
